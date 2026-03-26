@@ -51,14 +51,22 @@
   color: var(--ui-kit-color-typography-placeholder);
 }
 
-/* Preview pane */
+/* Preview pane — thumbnail view matching slide aspect ratio */
 .previewContainer {
-  max-height: 300px;
-  overflow-y: auto;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
   border: 1px solid var(--ui-kit-color-border);
   border-radius: var(--ui-kit-radius-medium);
-  padding: 12px;
   background: #ffffff;
+  position: relative;
+}
+
+.previewScaler {
+  width: 960px;
+  height: 540px;
+  transform-origin: top left;
+  overflow: hidden;
 }
 
 /* CSS override textarea */

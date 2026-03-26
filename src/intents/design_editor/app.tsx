@@ -85,6 +85,8 @@ const DEFAULT_THEME_CSS = `
   letter-spacing: 0.01em;
 }
 
+.reveal p { margin: 0.6em 0; }
+
 .reveal ul { list-style: none; padding-left: 0; margin: 10px 0; }
 .reveal ul li { position: relative; padding-left: 25px; margin-bottom: 8px; }
 .reveal ul li::before {
@@ -108,11 +110,11 @@ const DEFAULT_THEME_CSS = `
 
 .reveal .slides section {
   height: 100%;
-  display: flex !important;
-  flex-direction: column !important;
+  display: block !important;
   padding: var(--slide-padding-top) var(--slide-padding) var(--slide-padding) var(--slide-padding) !important;
   box-sizing: border-box;
   text-align: left;
+  overflow: hidden;
 }
 
 .reveal .slides section.stack { padding: 0 !important; }
@@ -333,6 +335,12 @@ function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+// Escape currency dollar signs ($50, $1,000) so they aren't parsed as LaTeX math.
+// Keeps $x$, $\alpha$, etc. intact since math vars don't start with a digit.
+function escapeCurrencyDollars(text: string): string {
+  return text.replace(/\$(\d)/g, "\\$$1");
+}
+
 // Check if HTML has <section> tags (reveal.js format)
 function hasRevealSections(html: string): boolean {
   return /<section[\s>]/i.test(html);
@@ -422,7 +430,7 @@ export const App = () => {
   const renderedHtml = useMemo(() => {
     const text = inputText.trim();
     if (!text) return "";
-    if (mode === "markdown") return marked.parse(text) as string;
+    if (mode === "markdown") return marked.parse(escapeCurrencyDollars(text)) as string;
     return text;
   }, [inputText, mode]);
 
@@ -500,17 +508,12 @@ export const App = () => {
       // Target: 4K output (minimum 3840px wide)
       const TARGET_WIDTH = 3840;
 
-      if (isRevealHtml) {
-        // Slider controls viewport width: larger viewport = smaller content (no zoom, no blur)
-        // Slider 32 → 960px (original), 24 → 1280px, 20 → 1536px, 16 → 1920px
-        renderWidth = Math.round(REVEAL_WIDTH * (32 / fontSize));
-        renderHeight = Math.round(renderWidth * (pageHeight / pageWidth));
-        captureScale = Math.max(4, Math.ceil(TARGET_WIDTH / renderWidth));
-      } else {
-        renderWidth = pageWidth;
-        renderHeight = pageHeight;
-        captureScale = Math.max(SCALE, Math.ceil(TARGET_WIDTH / pageWidth));
-      }
+      // Slider controls viewport width for both modes:
+      // Larger slider value → smaller viewport → bigger text on the slide
+      // Slider 32 → 960px, 24 → 1280px, 20 → 1536px, 16 → 1920px, 12 → 2560px
+      renderWidth = Math.round(REVEAL_WIDTH * (32 / fontSize));
+      renderHeight = Math.round(renderWidth * (pageHeight / pageWidth));
+      captureScale = Math.max(SCALE, Math.ceil(TARGET_WIDTH / renderWidth));
 
       // For HTML with its own <style> blocks, extract shared styles
       const hasOwnStyles = mode === "html" && /<style[\s>]/i.test(inputText);
@@ -522,7 +525,7 @@ export const App = () => {
         // Parse slide content
         let slideHtml: string;
         if (mode === "markdown") {
-          slideHtml = marked.parse(slideTexts[i]!) as string;
+          slideHtml = marked.parse(escapeCurrencyDollars(slideTexts[i]!)) as string;
         } else {
           // Strip speaker notes and comments for clean render
           const cleaned = stripNonVisual(slideTexts[i]!);
@@ -537,20 +540,11 @@ export const App = () => {
         const fullStyleBlock = `<style>${katexCss}</style><style>${combinedCss}</style>`;
         const renderHtml = `${fullStyleBlock}${wrappedContent}`;
 
-        if (isRevealHtml) {
-          // Reveal.js HTML: render at viewport size (controlled by slider), no zoom
-          hiddenDiv.style.width = `${renderWidth}px`;
-          hiddenDiv.style.height = `${renderHeight}px`;
-          hiddenDiv.style.overflow = "hidden";
-          hiddenDiv.innerHTML = renderHtml;
-        } else {
-          // Markdown / plain HTML: auto-fit zoom to fill page
-          hiddenDiv.style.width = `${pageWidth}px`;
-          hiddenDiv.style.height = `${pageHeight}px`;
-
-          const zoom = await findBestZoom(hiddenDiv, renderHtml, pageWidth, pageHeight);
-          hiddenDiv.innerHTML = `<div style="zoom:${zoom};">${renderHtml}</div>`;
-        }
+        // Render at viewport size controlled by slider (both modes)
+        hiddenDiv.style.width = `${renderWidth}px`;
+        hiddenDiv.style.height = `${renderHeight}px`;
+        hiddenDiv.style.overflow = "hidden";
+        hiddenDiv.innerHTML = renderHtml;
         await delay(500);
 
         // Capture
@@ -642,10 +636,10 @@ export const App = () => {
           disabled={isWorking}
         />
 
-        {/* Font size control — always visible */}
+        {/* Content scale control — always visible */}
         <Rows spacing="1u">
           <Text size="small" variant="bold">
-            Base font size: {fontSize}px
+            Content scale: {fontSize}
           </Text>
           <Slider
             min={12} max={32} step={1}
@@ -691,20 +685,36 @@ export const App = () => {
           )}
         </Rows>
 
-        {/* Live preview */}
-        {renderedHtml && (
-          <Rows spacing="1u">
-            <Text size="small" variant="bold">
-              Preview{slides.length > 1 ? ` (${slides.length} slides)` : ""}
-            </Text>
-            <div className={styles.previewContainer}>
-              <div
-                className={styles.renderedContent}
-                dangerouslySetInnerHTML={{ __html: renderedHtml }}
-              />
-            </div>
-          </Rows>
-        )}
+        {/* Live preview — thumbnail matching slide output */}
+        {renderedHtml && (() => {
+          const previewW = Math.round(REVEAL_WIDTH * (32 / fontSize));
+          const previewH = Math.round(previewW * (9 / 16));
+          return (
+            <Rows spacing="1u">
+              <Text size="small" variant="bold">
+                Preview{slides.length > 1 ? ` (${slides.length} slides)` : ""}
+              </Text>
+              <div className={styles.previewContainer} ref={(el) => {
+                if (el) {
+                  const scale = el.clientWidth / previewW;
+                  const inner = el.querySelector('div') as HTMLDivElement | null;
+                  if (inner) {
+                    inner.style.width = `${previewW}px`;
+                    inner.style.height = `${previewH}px`;
+                    inner.style.transform = `scale(${scale})`;
+                  }
+                }
+              }}>
+                <div
+                  className={styles.previewScaler}
+                  dangerouslySetInnerHTML={{
+                    __html: `<style>${combinedCss}</style>${wrapInReveal(renderedHtml, previewW, previewH)}`,
+                  }}
+                />
+              </div>
+            </Rows>
+          );
+        })()}
 
         {/* Insert button */}
         <Button

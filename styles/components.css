@@ -1,0 +1,236 @@
+.scrollContainer {
+  height: 100%;
+  overflow-y: auto;
+  padding: calc(var(--ui-kit-space-2) * var(--ui-kit-base-unit));
+  scrollbar-width: thin;
+  scrollbar-color: var(--ui-kit-color-border) transparent;
+}
+
+.scrollContainer::-webkit-scrollbar {
+  width: 6px;
+}
+
+.scrollContainer::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scrollContainer::-webkit-scrollbar-thumb {
+  background-color: var(--ui-kit-color-border);
+  border-radius: var(--ui-kit-radius-medium);
+}
+
+/* Mode toggle row */
+.modeToggle {
+  display: flex;
+  gap: 8px;
+}
+
+/* Textarea for MD/HTML input */
+.textarea {
+  width: 100%;
+  min-height: 200px;
+  resize: vertical;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 12px;
+  border: 1px solid var(--ui-kit-color-border);
+  border-radius: var(--ui-kit-radius-medium);
+  background: var(--ui-kit-color-surface);
+  color: var(--ui-kit-color-typography);
+  box-sizing: border-box;
+  tab-size: 2;
+}
+
+.textarea:focus {
+  outline: 2px solid var(--ui-kit-color-primary);
+  outline-offset: -1px;
+}
+
+.textarea::placeholder {
+  color: var(--ui-kit-color-typography-placeholder);
+}
+
+/* Preview pane */
+.previewContainer {
+  max-height: 300px;
+  overflow-y: auto;
+  border: 1px solid var(--ui-kit-color-border);
+  border-radius: var(--ui-kit-radius-medium);
+  padding: 12px;
+  background: #ffffff;
+}
+
+/* CSS override textarea */
+.cssTextarea {
+  width: 100%;
+  min-height: 100px;
+  resize: vertical;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 11px;
+  line-height: 1.4;
+  padding: 10px;
+  border: 1px solid var(--ui-kit-color-border);
+  border-radius: var(--ui-kit-radius-medium);
+  background: var(--ui-kit-color-surface);
+  color: var(--ui-kit-color-typography);
+  box-sizing: border-box;
+  tab-size: 2;
+}
+
+.cssTextarea:focus {
+  outline: 2px solid var(--ui-kit-color-primary);
+  outline-offset: -1px;
+}
+
+/* Settings row — label + button side by side */
+.settingsRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Hidden off-screen render target for html2canvas capture */
+.hiddenRenderTarget {
+  position: fixed;
+  left: -99999px;
+  top: 0;
+  overflow: hidden;
+  z-index: -1;
+}
+
+/* Rendered content typography — used in both preview and hidden 4K div.
+   Uses :global() for raw HTML tags since marked/HTML output has no CSS module hashes. */
+.renderedContent {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 1em;
+  line-height: 1.6;
+  color: #1a1a1a;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+.renderedContent :global(h1) {
+  font-size: 2em;
+  font-weight: 700;
+  margin: 0.67em 0;
+  line-height: 1.2;
+}
+
+.renderedContent :global(h2) {
+  font-size: 1.5em;
+  font-weight: 600;
+  margin: 0.75em 0;
+  line-height: 1.3;
+}
+
+.renderedContent :global(h3) {
+  font-size: 1.25em;
+  font-weight: 600;
+  margin: 0.75em 0;
+  line-height: 1.3;
+}
+
+.renderedContent :global(h4) {
+  font-size: 1.1em;
+  font-weight: 600;
+  margin: 0.75em 0;
+}
+
+.renderedContent :global(h5),
+.renderedContent :global(h6) {
+  font-size: 1em;
+  font-weight: 600;
+  margin: 0.75em 0;
+}
+
+.renderedContent :global(p) {
+  margin: 0.75em 0;
+}
+
+.renderedContent :global(a) {
+  color: #0066cc;
+  text-decoration: underline;
+}
+
+.renderedContent :global(strong) {
+  font-weight: 700;
+}
+
+.renderedContent :global(em) {
+  font-style: italic;
+}
+
+.renderedContent :global(code) {
+  font-family: "Courier New", Courier, monospace;
+  background: #f0f0f0;
+  padding: 0.15em 0.4em;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+
+.renderedContent :global(pre) {
+  background: #1e1e1e;
+  color: #d4d4d4;
+  padding: 1em;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 1em 0;
+  line-height: 1.5;
+}
+
+.renderedContent :global(pre) :global(code) {
+  background: none;
+  padding: 0;
+  border-radius: 0;
+  color: inherit;
+  font-size: inherit;
+}
+
+.renderedContent :global(blockquote) {
+  border-left: 4px solid #ccc;
+  margin: 1em 0;
+  padding: 0.5em 1em;
+  color: #555;
+  font-style: italic;
+}
+
+.renderedContent :global(ul),
+.renderedContent :global(ol) {
+  margin: 0.75em 0;
+  padding-left: 2em;
+}
+
+.renderedContent :global(li) {
+  margin: 0.3em 0;
+}
+
+.renderedContent :global(table) {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1em 0;
+}
+
+.renderedContent :global(th),
+.renderedContent :global(td) {
+  border: 1px solid #ddd;
+  padding: 0.5em 0.75em;
+  text-align: left;
+}
+
+.renderedContent :global(th) {
+  background: #f5f5f5;
+  font-weight: 600;
+}
+
+.renderedContent :global(hr) {
+  border: none;
+  border-top: 2px solid #eee;
+  margin: 1.5em 0;
+}
+
+.renderedContent :global(img) {
+  max-width: 100%;
+  height: auto;
+}
